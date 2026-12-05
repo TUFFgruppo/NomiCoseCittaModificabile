@@ -7,6 +7,12 @@ import java.util.Scanner;
 
 
 public class Server {
+    static public void Send_To_All_Clients(Client_handler[] Client_Handler_Class_List, String Msg){
+        for(int i = 0; i < Client_Handler_Class_List.length-1; i++){
+            Client_Handler_Class_List[i].Send(Msg);
+        }
+    }
+
     public static void main(String[] args){
         try(var ServerSock = new java.net.ServerSocket()){
             final int SERVERPORT = 7777;
@@ -15,19 +21,36 @@ public class Server {
             System.out.println("[Server starting on Address " + SERVERIP + ":" + SERVERPORT + "]");
             ServerSock.bind(SERVERADDRESS);
             //lista delle classi che gestiscono i client, questa è la lista delle istanze della classe Client_Handler, le cui variabili vengono aggiornate in base al relativo thread, e quindi da qui puoi ottenere tutte le variabili delle istanze tramite dei getter
-            Client_handler[] Client_Handler_Class_List = new Client_handler[0];
+            Client_handler[] Client_Handler_Class_List = new Client_handler[1];
             Client_handler[] Client_Handler_Class_List_Copy = new Client_handler[0];
             //lista dei THREAD di ogni client, di fatto runna solo la funzione run in un thread a parte e non contiene la classe intera
-            Thread[] Client_Thread_List = new Thread[0];
+            Thread[] Client_Thread_List = new Thread[1];
             Thread[] Client_Thread_List_Copy;
 
-            //FASE 1: Accept Loop
+            //FASE 1: Accept Loop e lobby
             //detto anche controlla chi si vuole unire, dai al primo player la possibilità di vedere quanti giocatori sono connessi e quando partire
-            while (true) {
-                Socket ClientSock = ServerSock.accept();
+            
+            //Aggiungo il primo client e gli chiedo quanta gente deve unirsi
+            Socket ClientSock = ServerSock.accept();
+            System.out.println("[Connected to client: " + ClientSock.getInetAddress().getHostAddress() + "]");
+            Client_handler Handler_Class = new Client_handler(ClientSock);
+            Thread Handler_Thread = new Thread(Handler_Class);
+
+            Client_Handler_Class_List[0] = Handler_Class;
+            Client_Thread_List[0] = Handler_Thread;
+
+            Client_Handler_Class_List[0].Send(Client_Handler_Class_List[0].First_Client_Joined_Msg);
+
+            while(Client_Handler_Class_List[0].Get_Input() != null){}
+            int Max_Lobby_Players = Integer.valueOf(Client_Handler_Class_List[0].Get_Input());
+            System.out.println("server linea 46");
+
+
+            while(Max_Lobby_Players > Client_Handler_Class_List.length) {
+                ClientSock = ServerSock.accept();
                 System.out.println("[Connected to client: " + ClientSock.getInetAddress().getHostAddress() + "]");
-                Client_handler Handler_Class = new Client_handler(ClientSock);
-                Thread Handler_Thread = new Thread(Handler_Class);
+                Handler_Class = new Client_handler(ClientSock);
+                Handler_Thread = new Thread(Handler_Class);
 
                 //blocco di codice per aumentare la lunghezza delle liste di 1
                 Client_Thread_List_Copy = Client_Thread_List.clone();
@@ -44,11 +67,9 @@ public class Server {
                 Client_Thread_List[Client_Thread_List.length-1] = Handler_Thread;
                 Client_Handler_Class_List[Client_Handler_Class_List.length-1] = Handler_Class;
                 Client_Thread_List[Client_Thread_List.length-1].start();
-                
-                System.out.println("Indica il numero del cliet a cui scrivere, poi indica cosa mandare");
-                Scanner Input = new Scanner(System.in);
-                Client_Handler_Class_List[Input.nextInt()].Send(Input.next());
+
             }
+            Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].Exit_Lobby_Msg);
         }
 
         catch (IOException e){
