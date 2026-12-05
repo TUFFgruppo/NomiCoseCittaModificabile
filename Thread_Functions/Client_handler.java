@@ -8,6 +8,13 @@ import java.net.Socket;
 
 
 public class Client_handler implements Runnable {
+    //dichiaro i messaggi predefiniti ch fanno cose
+
+    private final int Data_Length_Lenght = 4;
+    public final String Exit_Lobby_Msg = "[Chiudi la lobby idiota]";
+    public final String First_Client_Joined_Msg = "[Sei il primo player a joinare]";
+
+
     Socket Client_Sock;
     volatile String Received_String = "";
     volatile String Send_String = "";
@@ -22,13 +29,22 @@ public class Client_handler implements Runnable {
             BufferedReader Client_Reader = new BufferedReader(new InputStreamReader(Client_Sock.getInputStream()));
             while(true){
                 char[] Reader_Buffer = new char[1024];
+
                 Client_Reader.read(Reader_Buffer);
+
                 Received_String = "";
+                var Received_String_Lenght_Str = "0";
+
+                for(int i = 0; i < Data_Length_Lenght; i++){
+                    Received_String_Lenght_Str += Reader_Buffer[i];
+                }
+
+                int Received_String_Lenght_Int = Integer.parseInt(Received_String_Lenght_Str);
+
                 //per qualche ragione l'ultimo slot di readbuffer e' vuoto, quindi lo elimino in received string
-                for(int i = 0; i < Reader_Buffer.length-1; i++){
+                for(int i = Data_Length_Lenght; i < Received_String_Lenght_Int+Data_Length_Lenght; i++){
                     Received_String += Reader_Buffer[i];
                 }
-//                System.out.print("[Client " + Client_Sock.getInetAddress().getHostAddress()+ " says:" + Received_String + "]");
             }
         }
         catch(IOException e){
@@ -47,6 +63,12 @@ public class Client_handler implements Runnable {
             //IMPORTANTE: PrintWriter manda dati solo se fai flush, aggiungi true come secondo parametro per l'auto flush
             Client_IP = Client_Sock.getInetAddress().getHostAddress();
             PrintWriter Server_Writer = new PrintWriter(Client_Sock.getOutputStream());
+            String Output_Lenght = Integer.toString(Output.length());
+            for(int i = 0; i < Data_Length_Lenght-Integer.toString(Output.length()).length(); i++){
+                Output_Lenght = "0" + Output_Lenght;
+            }
+            Output = Output_Lenght + Output;
+
             Server_Writer.println(Output);
             Server_Writer.flush();
         }
