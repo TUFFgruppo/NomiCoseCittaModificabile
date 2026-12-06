@@ -33,7 +33,7 @@ public class Client_handler implements Runnable {
                 Client_Reader.read(Reader_Buffer);
 
                 Received_String = "";
-                var Received_String_Lenght_Str = "0";
+                String Received_String_Lenght_Str = "0";
 
                 for(int i = 0; i < Data_Length_Lenght; i++){
                     Received_String_Lenght_Str += Reader_Buffer[i];
@@ -41,7 +41,6 @@ public class Client_handler implements Runnable {
 
                 int Received_String_Lenght_Int = Integer.parseInt(Received_String_Lenght_Str);
 
-                //per qualche ragione l'ultimo slot di readbuffer e' vuoto, quindi lo elimino in received string
                 for(int i = Data_Length_Lenght; i < Received_String_Lenght_Int+Data_Length_Lenght; i++){
                     Received_String += Reader_Buffer[i];
                 }
@@ -68,12 +67,21 @@ public class Client_handler implements Runnable {
                 Output_Lenght = "0" + Output_Lenght;
             }
             Output = Output_Lenght + Output;
-
+            
             Server_Writer.println(Output);
             Server_Writer.flush();
         }
         catch(IOException e){
             System.err.print("[Fatal Error with client " + Client_IP + " Disconnecting...");
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void Close_Socket(){
+        try {
+            Client_Sock.close();
+        } catch (IOException e) {
+            System.err.print("[Fatal Error with client " + " Disconnecting...");
             throw new RuntimeException(e);
         }
     }
