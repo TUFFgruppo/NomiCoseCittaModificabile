@@ -1,5 +1,6 @@
 import Thread_Functions.Client_handler;
 import  java.io.*;
+import java.lang.classfile.ClassFileBuilder;
 import java.net.*;
 import java.util.Scanner;
 
@@ -8,13 +9,16 @@ import java.util.Scanner;
 
 public class Server {
     static public void Send_To_All_Clients(Client_handler[] Client_Handler_Class_List, String Msg){
-        for(int i = 0; i < Client_Handler_Class_List.length-1; i++){
+        for(int i = 0; i < Client_Handler_Class_List.length; i++){
             Client_Handler_Class_List[i].Send(Msg);
         }
     }
 
     public static void main(String[] args){
         try(var ServerSock = new java.net.ServerSocket()){
+            Scanner Input = new Scanner(System.in);
+
+
             final int SERVERPORT = 7777;
             final String SERVERIP = InetAddress.getLocalHost().getHostAddress();
             final InetSocketAddress SERVERADDRESS = new InetSocketAddress(SERVERIP, SERVERPORT);
@@ -26,6 +30,7 @@ public class Server {
             //lista dei THREAD di ogni client, di fatto runna solo la funzione run in un thread a parte e non contiene la classe intera
             Thread[] Client_Thread_List = new Thread[1];
             Thread[] Client_Thread_List_Copy;
+            String Received_String = "";
 
             //FASE 1: Accept Loop e lobby
             //detto anche controlla chi si vuole unire, dai al primo player la possibilità di vedere quanti giocatori sono connessi e quando partire
@@ -38,13 +43,26 @@ public class Server {
 
             Client_Handler_Class_List[0] = Handler_Class;
             Client_Thread_List[0] = Handler_Thread;
+            Client_Thread_List[0].start();
 
             Client_Handler_Class_List[0].Send(Client_Handler_Class_List[0].First_Client_Joined_Msg);
 
-            while(Client_Handler_Class_List[0].Get_Input() != null){}
-            int Max_Lobby_Players = Integer.valueOf(Client_Handler_Class_List[0].Get_Input());
-            System.out.println("server linea 46");
 
+
+
+
+
+
+            Received_String = Client_Handler_Class_List[0].Get_Input();
+
+            while(Received_String.equals("")){Received_String = Client_Handler_Class_List[0].Get_Input();}
+            
+
+            int Max_Lobby_Players = Integer.parseInt(Received_String);
+
+            System.out.println("Max players: " + Max_Lobby_Players);
+
+            Send_To_All_Clients(Client_Handler_Class_List, Integer.toString(Client_Handler_Class_List.length));
 
             while(Max_Lobby_Players > Client_Handler_Class_List.length) {
                 ClientSock = ServerSock.accept();
@@ -68,8 +86,15 @@ public class Server {
                 Client_Handler_Class_List[Client_Handler_Class_List.length-1] = Handler_Class;
                 Client_Thread_List[Client_Thread_List.length-1].start();
 
+                //manda ai client il numero di genti connesse
+                Send_To_All_Clients(Client_Handler_Class_List, Integer.toString(Client_Handler_Class_List.length));
+
             }
             Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].Exit_Lobby_Msg);
+
+            for(int i = 0; i < Client_Handler_Class_List.length; i++){
+                Client_Handler_Class_List[i].Close_Socket();
+            }
         }
 
         catch (IOException e){

@@ -30,28 +30,35 @@ public class Client {
 
             //FASE 1: Lobby
             String Received_String = "";
-            Received_String = "";
+            String To_send = "";
+            int Current_Player_Count;
 
             //IMPORTANTE AVVERTENZA BESTEMMIE VOLANTI NON PUOI DIRE String1 == String2 DEVI DIRE String1.equals(String2)
-            while (!Received_String.equals(Server_Handler_Class.Exit_Lobby_Msg)){
+            while(!Received_String.equals(Server_Handler_Class.Exit_Lobby_Msg)){
                 Received_String = Server_Handler_Class.Get_Input();
                 
-
-                if(!Received_String.equals(Server_Handler_Class.First_Client_Joined_Msg)){
+                if(Received_String.equals(Server_Handler_Class.First_Client_Joined_Msg) && To_send.equals("")){
                     System.out.println("Sei il primo client ad essere entrato, quante persone giocheranno oggi?");
-                    String To_send;
                     To_send = Input.next();
-                    //Non funziona da sistemare da fixare
-                    for(int i = 0; i < To_send.length()-1; i++){
+
+                    //controllo se ha messo una lettera e non un numero
+                    for(int i = 0; i < To_send.length(); i++){
                         if(Character.isDigit(To_send.toCharArray()[i]) == false){
-                            //hai messo come numero una stringa idiota
                             System.out.println("hai messo come numero una stringa idiota");
+                            To_send = "";
+                            break;
                         }
+                        if(i == To_send.length()-1){Server_Handler_Class.Send(To_send);}
                     }
 
                 }
-            }
+                if(Received_String != "" && Character.isDigit(Received_String.toCharArray()[0])){Current_Player_Count = Integer.parseInt(Received_String); System.out.println("Current players connected: " + Current_Player_Count);}
+                
 
+
+            }
+            System.out.println("getting out of lobby");
+            Server_Handler_Class.Close_Socket();
 
         } catch (IOException e){
             throw new RuntimeException(e);
