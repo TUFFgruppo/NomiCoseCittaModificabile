@@ -18,6 +18,7 @@ public class Client_handler implements Runnable {
     public final String Show_Client_Answers_Msg = "[Vai ai risultati perche hanno finito tutti]";
     public final String A_Client_Answered_Msg = "[Un client ha risposto a tutte le domande]";
 
+    //i character da NON usare nelle risposte sono [] e la tilde, NON connettere più di 10 persone oppure esplode e non puoi mettere piu di 10 domande
 
     Socket Client_Sock;
     volatile String Received_String = "";
