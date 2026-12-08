@@ -5,14 +5,18 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 //questo file deve essere importato inseme a server.java nel PC server
+import java.util.concurrent.TimeUnit;
 
 
 public class Client_handler implements Runnable {
     //dichiaro i messaggi predefiniti ch fanno cose
 
     private final int Data_Length_Lenght = 4;
+    public final String New_Line_Divider_Symbol = "~";
     public final String Exit_Lobby_Msg = "[Chiudi la lobby idiota]";
     public final String First_Client_Joined_Msg = "[Sei il primo player a joinare]";
+    public final String Show_Client_Answers_Msg = "[Vai ai risultati perche hanno finito tutti]";
+    public final String A_Client_Answered_Msg = "[Un client ha risposto a tutte le domande]";
 
 
     Socket Client_Sock;
@@ -32,17 +36,19 @@ public class Client_handler implements Runnable {
 
                 Client_Reader.read(Reader_Buffer);
 
-                Received_String = "";
-                String Received_String_Lenght_Str = "0";
+                if(!Reader_Buffer.toString().equals("")){
+                    Received_String = "";
+                    String Received_String_Lenght_Str = "0";
 
-                for(int i = 0; i < Data_Length_Lenght; i++){
-                    Received_String_Lenght_Str += Reader_Buffer[i];
-                }
+                    for(int i = 0; i < Data_Length_Lenght; i++){
+                        Received_String_Lenght_Str += Reader_Buffer[i];
+                    }
 
-                int Received_String_Lenght_Int = Integer.parseInt(Received_String_Lenght_Str);
+                    int Received_String_Lenght_Int = Integer.parseInt(Received_String_Lenght_Str);
 
-                for(int i = Data_Length_Lenght; i < Received_String_Lenght_Int+Data_Length_Lenght; i++){
-                    Received_String += Reader_Buffer[i];
+                    for(int i = Data_Length_Lenght; i < Received_String_Lenght_Int+Data_Length_Lenght; i++){
+                        Received_String += Reader_Buffer[i];
+                    }
                 }
             }
         }
@@ -70,6 +76,11 @@ public class Client_handler implements Runnable {
             
             Server_Writer.println(Output);
             Server_Writer.flush();
+            //per evitare errori per la quale il client riceve 2 messaggi diversi troppo velocemente usa sleep
+            TimeUnit.MILLISECONDS.sleep(100);
+        }
+        catch (InterruptedException e){
+            throw new RuntimeException(e);
         }
         catch(IOException e){
             System.err.print("[Fatal Error with client " + Client_IP + " Disconnecting...");
