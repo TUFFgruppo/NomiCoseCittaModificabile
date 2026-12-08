@@ -2,6 +2,7 @@ import Thread_Functions.Client_handler;
 import java.io.*;
 import java.net.*;
 import java.util.Scanner;
+import java.util.concurrent.TimeUnit;
 import java.lang.*;
 
 public class Client {
@@ -52,15 +53,92 @@ public class Client {
                     }
 
                 }
-                if(Received_String != "" && Character.isDigit(Received_String.toCharArray()[0])){Current_Player_Count = Integer.parseInt(Received_String); System.out.println("Current players connected: " + Current_Player_Count);}
+                if(!Received_String.equals("") && Character.isDigit(Received_String.toCharArray()[0])){Current_Player_Count = Integer.parseInt(Received_String); System.out.println("Current players connected: " + Current_Player_Count);}
                 
 
 
             }
             System.out.println("getting out of lobby");
-            Server_Handler_Class.Close_Socket();
+            //FASE 2: CORPO PRINCIPALE DEL GIOCO (ci abbiamo messo sin troppo tempo per arrivare qui)
+            //ci devono essere solo 6 domande
+            
+            String Chosen_Letter = "";
+            String[] Questions = new String[6];
+            String[] Answers = new String[6];
+            boolean All_Questions_Received = false;
 
-        } catch (IOException e){
+            while (!All_Questions_Received || Chosen_Letter.equals("")) {
+                
+                Received_String = Server_Handler_Class.Get_Input();
+                //se la stringa ricevuta inizia con una lettera è la lettera iniziale della parola
+                
+                if(!Received_String.equals("") && Character.isLetter(Received_String.toCharArray()[0])){
+                    Chosen_Letter = Received_String;
+                    System.out.println("la lettera scelta è " + "\"" + Chosen_Letter + "\"");
+                }
+                
+                //se la stringa ricevuta inizia con un numero allora è una domanda, e il numero indica il numero della domanda dove lo 0 è la prima
+                
+                if(!Received_String.equals("") && Character.isDigit(Received_String.toCharArray()[0])){
+                    //so che è molto lungo ma quello che dovrebbe fare è che mette nello slot corretto di Questions[] la domanda
+                    Questions[Integer.parseInt(Character.toString(Received_String.toCharArray()[0]))] = Received_String.replaceFirst(Character.toString(Received_String.toCharArray()[0]), "");
+                    //controllo se abbiamo ricevuto tutto
+                    All_Questions_Received = true;
+                    for(int i = 0; i < Questions.length; i++){
+                        //NON togliete questa cosa altrimenti l'ultima domanda non viene ricevuta bene, è tipo la foto della noce di cocco in tf2 che se la elimini il programma esplode per nessuna ragione
+                        TimeUnit.MILLISECONDS.sleep(1);
+                        if(Questions[i] == null || Questions[i].equals("")){
+                            //non abbiamo tutte le domande
+                            All_Questions_Received = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            
+            for(int i = 0; i < Questions.length; i++){System.out.println(Questions[i]);}
+
+            //ora che abbiamo tutte le domande facciamo la parte a cui si risponde
+            for(int i = 0; i < Answers.length; i++){
+                //rispondi alle domande
+                if(Answers[i] == null || Answers[i].equals("")){
+                    Received_String = Server_Handler_Class.Get_Input();
+                    if(Received_String.equals(Server_Handler_Class.A_Client_Answered_Msg)){
+                        System.out.println("Hai 10 secondi per finire le tue risposte");
+                    }
+                    System.out.println("Domanda " + i + ": " + Questions[i]);
+                    Answers[i] = Input.next();
+                }
+            }
+
+            //ora che tutte le domande hanno risposta, le manderemo al server, questi commenti iniziano a sembrarmi una ricetta di cucina
+            String Answers_String = "";
+            //gli mando una stringa singola con tutte le risposte, divise da un \n
+            for(int i = 0; i < Answers.length; i++){
+                Answers_String = Answers_String + Server_Handler_Class.New_Line_Divider_Symbol + Answers[i];
+            }
+            Answers_String = Answers_String.replaceFirst(Server_Handler_Class.New_Line_Divider_Symbol, "");
+            System.out.println("Le tue risposte sono state mandate");
+
+            while(!Received_String.equals(Server_Handler_Class.Show_Client_Answers_Msg)){
+                Received_String = Server_Handler_Class.Get_Input();
+                Server_Handler_Class.Send(Answers_String);
+            }
+            
+
+
+
+
+
+            while (true) {
+                System.out.println("looping forever");
+            }
+
+
+        } catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }
+        catch (IOException e){
             throw new RuntimeException(e);
         }
     }

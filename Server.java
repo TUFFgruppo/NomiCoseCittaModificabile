@@ -1,8 +1,9 @@
 import Thread_Functions.Client_handler;
 import  java.io.*;
-import java.lang.classfile.ClassFileBuilder;
 import java.net.*;
+import java.util.Random;
 import java.util.Scanner;
+import java.util.concurrent.TimeUnit;
 
 //questo file deve essere importato inseme a Client_handler.java nel PC server
 
@@ -17,6 +18,7 @@ public class Server {
     public static void main(String[] args){
         try(var ServerSock = new java.net.ServerSocket()){
             Scanner Input = new Scanner(System.in);
+            Random Random_Generator = new Random();
 
 
             final int SERVERPORT = 7777;
@@ -76,7 +78,7 @@ public class Server {
                 Client_Thread_List = new Thread[Client_Thread_List.length+1];
                 Client_Handler_Class_List = new Client_handler[Client_Handler_Class_List.length+1];
                 //le due liste devono forzatamente avere lo stesso numero di slot
-                for(int i = 0; i < Client_Thread_List_Copy.length-1; i++){
+                for(int i = 0; i < Client_Thread_List_Copy.length; i++){
                     Client_Thread_List[i] = Client_Thread_List_Copy[i];
                     Client_Handler_Class_List[i] = Client_Handler_Class_List_Copy[i];
                 }
@@ -88,15 +90,87 @@ public class Server {
 
                 //manda ai client il numero di genti connesse
                 Send_To_All_Clients(Client_Handler_Class_List, Integer.toString(Client_Handler_Class_List.length));
-
+                
             }
+
+
+
             Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].Exit_Lobby_Msg);
+            
+            
+            //FASE 2: CORPO PRINCIPALE DEL GIOCO (ci abbiamo messo troppo tempo per arrivare qui)
+            //Ci devono essere solo 6 domande
+            System.out.println("[Getting into Phase 2]");
 
-            for(int i = 0; i < Client_Handler_Class_List.length; i++){
-                Client_Handler_Class_List[i].Close_Socket();
+            String Chosen_Letter = Character.toString((char)(Random_Generator.nextInt('z' - 'a') + 'a'));
+            String[] Client_Questions = new String[6];
+            String[][] Client_Answers = new String[Client_Handler_Class_List.length][6];
+
+            //mando la lettera
+            System.out.println("lettera: " + Chosen_Letter);
+            Send_To_All_Clients(Client_Handler_Class_List, Chosen_Letter);
+            //magari settiamo le domande prima di mandarle
+            Client_Questions[0] = "Nomi";
+            Client_Questions[1] = "Cose";
+            Client_Questions[2] = "Citta";
+            Client_Questions[3] = "Animali";
+            Client_Questions[4] = "Lavori";
+            Client_Questions[5] = "Persone famose";
+            //mandiamo le domande
+
+            for(int i = 0; i < Client_Questions.length; i++){
+                Send_To_All_Clients(Client_Handler_Class_List, Integer.toString(i) + Client_Questions[i]);
             }
+
+            boolean A_Client_Answered = false;
+            boolean Always_True = true;
+            //il server aspetta che un client abbia risposto
+            while(Always_True){
+                if(A_Client_Answered){
+                    System.out.println("A client answered");
+                    TimeUnit.SECONDS.sleep(10);
+                    for(int i = 0; i < Client_Handler_Class_List.length; i++){
+                        Received_String = Client_Handler_Class_List[i].Get_Input();
+                        if(Received_String != null && !Received_String.equals("")){
+                            Client_Answers[i] = Received_String.split(Client_Handler_Class_List[0].New_Line_Divider_Symbol);
+                            A_Client_Answered = true;
+                        }
+                    }
+                    break;
+                }
+                else{
+                    for(int i = 0; i < Client_Handler_Class_List.length; i++){
+                        Received_String = Client_Handler_Class_List[i].Get_Input();
+                        if(Received_String != null && !Received_String.equals("")){
+                            Client_Answers[i] = Received_String.split(Client_Handler_Class_List[0].New_Line_Divider_Symbol);
+                            A_Client_Answered = true;
+                            Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].A_Client_Answered_Msg);
+                        }
+                    }
+                }
+            }
+            //un client ha risposto, tutti gli altri hanno 10 secondi per rispondere
+            
+            
+            Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].Show_Client_Answers_Msg);
+            
+            //adesso abbiamo tutte le risposte, mando le risposte di tutti i client a tutti e raccolgo i giudizi
+            
+            
+            
+            
+            while (true) {
+                for(int i = 0; i < Client_Handler_Class_List.length; i++){for(int j = 0; j < Client_Answers[i].length; j++){System.out.println("Client " + i + " answered " + Client_Answers[i][j] + " to question " + j);}}
+                System.out.println("looping forever");
+            }
+
+
+
         }
 
+        catch (InterruptedException e){
+            throw new RuntimeException(e);
+        }
         catch (IOException e){
             throw new RuntimeException(e);
         }
