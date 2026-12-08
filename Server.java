@@ -133,7 +133,6 @@ public class Server {
                         Received_String = Client_Handler_Class_List[i].Get_Input();
                         if(Received_String != null && !Received_String.equals("")){
                             Client_Answers[i] = Received_String.split(Client_Handler_Class_List[0].New_Line_Divider_Symbol);
-                            A_Client_Answered = true;
                         }
                     }
                     break;
@@ -142,6 +141,7 @@ public class Server {
                     for(int i = 0; i < Client_Handler_Class_List.length; i++){
                         Received_String = Client_Handler_Class_List[i].Get_Input();
                         if(Received_String != null && !Received_String.equals("")){
+                            System.out.println("Client " + i + " says " + Received_String);
                             Client_Answers[i] = Received_String.split(Client_Handler_Class_List[0].New_Line_Divider_Symbol);
                             A_Client_Answered = true;
                             Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].A_Client_Answered_Msg);
@@ -154,14 +154,38 @@ public class Server {
             
             Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].Show_Client_Answers_Msg);
             
-            //adesso abbiamo tutte le risposte, mando le risposte di tutti i client a tutti e raccolgo i giudizi
+            //adesso abbiamo tutte le risposte, mando le risposte di tutti i client a tutti, prima creo la stringa che le contiene
+            //la stringa in questione è formata da tutte le risposte dei client messi l'una dopo l'altra preceduti dal numero di domanda a cui rispondono, quindi sarà 0risposta~1risposta~2risposta.........~0risposta~1risposta e cosi via
+            String All_Answers = "";
+            for(int i = 0; i < Client_Handler_Class_List.length; i++){
+                for(int j = 0; j < Client_Answers[0].length; j++){
+                    All_Answers = All_Answers + Client_Handler_Class_List[0].New_Line_Divider_Symbol + j + Client_Answers[i][j];
+                }
+            }
+            All_Answers = All_Answers.replaceFirst(Client_Handler_Class_List[0].New_Line_Divider_Symbol, "");
+
+            System.out.println(All_Answers);
+            Send_To_All_Clients(Client_Handler_Class_List,All_Answers);
+            
+
+
+/* 
+            A_Client_Answered = false;
+            while(!A_Client_Answered){
+                if(){
+                    TimeUnit.SECONDS.sleep(10);
+
+                    break;
+                }
+                else{
+
+                }
+            }
+*/            
             
             
-            
-            
+//                for(int i = 0; i < Client_Handler_Class_List.length; i++){for(int j = 0; j < Client_Answers[i].length; j++){System.out.println("Client " + i + " answered " + Client_Answers[i][j] + " to question " + j);}}
             while (true) {
-                for(int i = 0; i < Client_Handler_Class_List.length; i++){for(int j = 0; j < Client_Answers[i].length; j++){System.out.println("Client " + i + " answered " + Client_Answers[i][j] + " to question " + j);}}
-                System.out.println("looping forever");
             }
 
 

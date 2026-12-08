@@ -1,6 +1,8 @@
 import Thread_Functions.Client_handler;
 import java.io.*;
 import java.net.*;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
 import java.util.concurrent.TimeUnit;
 import java.lang.*;
@@ -65,6 +67,7 @@ public class Client {
             String Chosen_Letter = "";
             String[] Questions = new String[6];
             String[] Answers = new String[6];
+            String[] All_Client_Answers = new String[6];
             boolean All_Questions_Received = false;
 
             while (!All_Questions_Received || Chosen_Letter.equals("")) {
@@ -97,8 +100,12 @@ public class Client {
             }
             
             for(int i = 0; i < Questions.length; i++){System.out.println(Questions[i]);}
-
+            //NON eliminare questa cosa è necessaria
+            Server_Handler_Class.Send("");
             //ora che abbiamo tutte le domande facciamo la parte a cui si risponde
+            //setto a un array vuoto tutte le risposte
+            for(int i = 0; i < Answers.length; i++){Answers[i] = "";}
+
             for(int i = 0; i < Answers.length; i++){
                 //rispondi alle domande
                 if(Answers[i] == null || Answers[i].equals("")){
@@ -113,7 +120,7 @@ public class Client {
 
             //ora che tutte le domande hanno risposta, le manderemo al server, questi commenti iniziano a sembrarmi una ricetta di cucina
             String Answers_String = "";
-            //gli mando una stringa singola con tutte le risposte, divise da un \n
+            //gli mando una stringa singola con tutte le risposte, divise da un tilde
             for(int i = 0; i < Answers.length; i++){
                 Answers_String = Answers_String + Server_Handler_Class.New_Line_Divider_Symbol + Answers[i];
             }
@@ -127,11 +134,70 @@ public class Client {
             
 
 
+            //riciclo Answers per metterci dentro le risposte di tutti i client
+            //in questo array il primo indice indica la domanda a cui si deve rispondere e il secondo le risposte
+            List<String>[] Answers_Divided_By_Question = new List[6];
+            
+            for(int i = 0; i < Answers_Divided_By_Question.length; i++){
+                Answers_Divided_By_Question[i] = new ArrayList<>();
+            }
+            
+            boolean Already_Received = false;
+            boolean Alerady_Answered = false;
+            while(!Received_String.equals(Server_Handler_Class.A_Client_Answered_Msg)){
+                Received_String = Server_Handler_Class.Get_Input();
+                
+                //ricevo le risposte
+                //se la stringa non è vuota e non inizia come i messaggi predefiniti e non abbiamo gia ottenuto i dati
+                if(!Received_String.equals("") && !Character.toString(Received_String.toCharArray()[0]).equals("[") && !Already_Received){
+                    Answers = Received_String.split(Server_Handler_Class.New_Line_Divider_Symbol);
+                    //i è il numero di domanda, quindi per ogni domanda
+                    for(int i = 0; i < Questions.length; i++){
+                        //j è l'lindice della risposta che stiamo controllando, quindi controlla ogni risposta, ergo Answers.lengt indica il numero di client*6
+                        for(int j = 0; j < Answers.length; j++){
+                            //in questo if trovo le risposte che rispondono ad una certa domanda
+                            if(Answers[j].startsWith(Integer.toString(i))){
+                                //metti nello slot i (domanda) tutte le risposte (j) che hanno come inizio il numero giusto di domanda i senza il numero
+                                Answers_Divided_By_Question[i].add(Answers[j].replaceFirst(Integer.toString(i), ""));
+                            }
+                        }
+                        
+                    }
+                    Already_Received = true;
+                }
+                
+                //printa tutto
+                for(int i = 0; i < Answers_Divided_By_Question.length; i++){
+                    for(int j = 0; j < Answers_Divided_By_Question[i].size(); j++){
+                        System.out.println("Question " + i + " was answered with " + Answers_Divided_By_Question[i].get(j) + " and this is answer " + j);
+                    }
+                }
+                
+                //rispondo alle domande
+                //se ho gia ricevuto allora dimmi quali ti sembrano corrette e quali no
+                if(Already_Received && !Alerady_Answered){
+                    String[][] Accept_Answers_List = new String[6][Answers_Divided_By_Question[0].size()];
+                    //di default tutte le risposte sono corrette
+
+                    for(int i = 0; i < Answers_Divided_By_Question.length; i++){
+                        for(int j = 0; j < Answers_Divided_By_Question[i].size(); j++){
+                            Accept_Answers_List[i][j] = "1";
+                        }
+                    }
+
+                    System.out.println("Dimmi se accettare le risposte (usa solo 0/1)");
+                    for(int i = 0; i < Answers_Divided_By_Question.length; i++){
+                        System.out.println("Domanda " + i + ":" + Questions[i]);
+                        for(int j = 0; j < Answers_Divided_By_Question[i].size(); j++){
+                            System.out.println("Risposta del client " + j + ": " + Answers_Divided_By_Question[i].get(j));
+                            //questa lista contiene una serie di zeri e uni se lo user non è un idiota, dove 1 è accettato e 0 è non accettato
+                            Accept_Answers_List[i][j] =  Input.next();
+                        }
+                    }
+                    Alerady_Answered = true;
+                }
 
 
-
-            while (true) {
-                System.out.println("looping forever");
             }
 
 
