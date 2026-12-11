@@ -143,8 +143,8 @@ public class Client {
             }
             
             boolean Already_Received = false;
-            boolean Alerady_Answered = false;
-            while(!Received_String.equals(Server_Handler_Class.A_Client_Answered_Msg)){
+            boolean Already_Answered = false;
+            while(!Received_String.equals(Server_Handler_Class.All_Clients_Judged_Msg)){
                 Received_String = Server_Handler_Class.Get_Input();
                 
                 //ricevo le risposte
@@ -166,16 +166,10 @@ public class Client {
                     Already_Received = true;
                 }
                 
-                //printa tutto
-                for(int i = 0; i < Answers_Divided_By_Question.length; i++){
-                    for(int j = 0; j < Answers_Divided_By_Question[i].size(); j++){
-                        System.out.println("Question " + i + " was answered with " + Answers_Divided_By_Question[i].get(j) + " and this is answer " + j);
-                    }
-                }
-                
+
                 //rispondo alle domande
                 //se ho gia ricevuto allora dimmi quali ti sembrano corrette e quali no
-                if(Already_Received && !Alerady_Answered){
+                if(Already_Received && !Already_Answered){
                     String[][] Accept_Answers_List = new String[6][Answers_Divided_By_Question[0].size()];
                     //di default tutte le risposte sono corrette
 
@@ -194,10 +188,34 @@ public class Client {
                             Accept_Answers_List[i][j] =  Input.next();
                         }
                     }
-                    Alerady_Answered = true;
+
+                    //adesso che abbiamo tutti i giudizi creo la stringa da mandare che contiene tutti i giudizi
+                    To_send = "";
+                    for(int i = 0; i < Questions.length; i++){
+                        for(int j = 0; j < Accept_Answers_List[0].length; j++){
+                            //qui la i indica il numero della domanda e la j indica il numero del client che ha risposto a quella domanda
+                            //la stringa to send sarà tilde + N.client + N.domanda + giudizio
+                            To_send = To_send + Server_Handler_Class.New_Line_Divider_Symbol + j + i + Accept_Answers_List[i][j];
+                        }
+                    }
+                    To_send = To_send.replaceFirst(Server_Handler_Class.New_Line_Divider_Symbol, "");
+                    System.out.println(To_send);
+                    Server_Handler_Class.Send(To_send);
+
+                    Already_Answered = true;
                 }
 
 
+            }
+            
+            //la leaderboard è lunga quanto il numero di client
+            String[] Leaderboard = new String[Answers_Divided_By_Question[0].size()];
+            while(true) {
+                Received_String = Server_Handler_Class.Get_Input();
+                Leaderboard = Received_String.split(Server_Handler_Class.New_Line_Divider_Symbol);
+                for (int i = 0; i < Leaderboard.length; i++) {
+                    System.out.println("All' " + (i + 1) + " posto si classifica il client " + Leaderboard[i]);
+                }
             }
 
 

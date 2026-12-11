@@ -128,10 +128,11 @@ public class Server {
             while(Always_True){
                 if(A_Client_Answered){
                     System.out.println("A client answered");
-                    TimeUnit.SECONDS.sleep(10);
+                    TimeUnit.SECONDS.sleep(1);
                     for(int i = 0; i < Client_Handler_Class_List.length; i++){
                         Received_String = Client_Handler_Class_List[i].Get_Input();
                         if(Received_String != null && !Received_String.equals("")){
+                            //in Client_Answers la i è il numero del client e la j è la risposta ad una certa domanda, nell'ordine in cui vengono poste, quindi i=0 j=0 sarà la risposta del primo client alla prima domanda
                             Client_Answers[i] = Received_String.split(Client_Handler_Class_List[0].New_Line_Divider_Symbol);
                         }
                     }
@@ -153,7 +154,7 @@ public class Server {
             
             
             Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].Show_Client_Answers_Msg);
-            
+
             //adesso abbiamo tutte le risposte, mando le risposte di tutti i client a tutti, prima creo la stringa che le contiene
             //la stringa in questione è formata da tutte le risposte dei client messi l'una dopo l'altra preceduti dal numero di domanda a cui rispondono, quindi sarà 0risposta~1risposta~2risposta.........~0risposta~1risposta e cosi via
             String All_Answers = "";
@@ -169,22 +170,120 @@ public class Server {
             
 
 
-/* 
+            //Raccogli le votazioni dei client
+
             A_Client_Answered = false;
-            while(!A_Client_Answered){
-                if(){
-                    TimeUnit.SECONDS.sleep(10);
-
-                    break;
-                }
-                else{
-
+            //Questo array ha la stessa struttura di Client Answers a riga 135 circa, dove la i indica il numero del client a cui appartiene la risposta giudicata e la j indica quale delle sue risposte stiamo giudicando, il contenuto di Client_Judgments[i][j] è un numero che indica quanti client hanno votato a favore di quella risposta
+            int[][] Client_Judgments = new int[Client_Handler_Class_List.length][6];
+            for(int i = 0; i < Client_Handler_Class_List.length; i++){
+                for(int j = 0; j < Client_Judgments[0].length; j++){
+                    Client_Judgments[i][j] = 0;
                 }
             }
-*/            
+
+            String[] Temporary_Buffer = new String[6];
+
+            //indica se ho gia ottenuto il giudizio di quel client
+            boolean[] Already_Know_Judgment = new boolean[Client_Handler_Class_List.length];
+
+            for(int i = 0; i < Client_Handler_Class_List.length; i++){
+                for(int j = 0; j < Client_Judgments[0].length; j++){
+                    Already_Know_Judgment[i] = false;
+                }
+            }
+
+            boolean All_Clients_Judged = false;
+            boolean Bad_input = false;
+            while(!All_Clients_Judged){
+                for(int i = 0; i < Client_Handler_Class_List.length; i++){
+                    Received_String = Client_Handler_Class_List[i].Get_Input();
+
+                    if(Received_String != null && !Received_String.equals("") && !Already_Know_Judgment[i]){
+                        //qui dentro contengo i giudizi di un client, in forma N.client_giudicato + N.domanda + giudizio, quindi tipo 010, che per esempio significa "non accetto la risposta alla domanda 1 del client 0"
+                        System.out.println("ho ricevuto da client " + Received_String);
+                        Temporary_Buffer = Received_String.split(Client_Handler_Class_List[i].New_Line_Divider_Symbol);
+
+                        //controllo se abbiamo ottenuto solo numeri e non lettere
+                        Bad_input = false;
+                        for(int j = 0; j < Temporary_Buffer[0].length(); j++){
+                            if(!Character.isDigit(Temporary_Buffer[0].toCharArray()[j])){
+                                Bad_input = true;
+                                break;
+                            }
+                        }
+                        if(Received_String.length() != 23){
+                            Bad_input = true;
+                        }
+
+                        if(!Bad_input){
+                            for(int j = 0; j < Temporary_Buffer.length; j++){
+                                //zio pera questa stringa di codice è letteralmente la torre di babele, in ogni caso quello che fa è che a partire dal contenuto di temporary_buffer[j] (leggi il commento un po piu in alto per piu informazioni a riguardo), fa la somma dei giudizi quindi se 2 client votano a favore della risposta j del client i allora Client_Judgments[i][j] = 2
+                                Client_Judgments[Integer.parseInt(Character.toString(Temporary_Buffer[j].charAt(0)))][Integer.parseInt(Character.toString(Temporary_Buffer[j].charAt(1)))] += Integer.parseInt(Character.toString(Temporary_Buffer[j].charAt(2)));
+                            }
+                            Already_Know_Judgment[i] = true;
+                        }
+                    }
+                }
+
+                //controllo se gia conosco i giudizi di tutti
+                All_Clients_Judged = true;
+                for(int i = 0; i < Already_Know_Judgment.length; i++){
+                    if(!Already_Know_Judgment[i]){
+                        All_Clients_Judged = false;
+                        break;
+                    }
+                }
+
+            }
+
+            Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].All_Clients_Judged_Msg);
             
+            //abbiamo i giudizi di tutti, decido chi ha vinto
+
+            int[] Client_Points = new int[Client_Handler_Class_List.length];
+
+            for (int i = 0; i < Client_Points.length; i++) {
+                Client_Points[i] = 0;
+            }
             
-//                for(int i = 0; i < Client_Handler_Class_List.length; i++){for(int j = 0; j < Client_Answers[i].length; j++){System.out.println("Client " + i + " answered " + Client_Answers[i][j] + " to question " + j);}}
+            //una risposta è considerata valida se metà dei client la considerano valida, arrotondando per eccesso (quindi in un game da 3 client almeno 2 devono considerarla giusta)
+            //se abbiamo un numero di client dispari allora aggiungi 1 al numero di voti minimi (perche java arrotonda per difetto)
+            int Minimum_Positive_Judgements = 0;
+            if(Client_Handler_Class_List.length % 2 == 0){
+                Minimum_Positive_Judgements = Client_Handler_Class_List.length/2;
+            }
+            else{
+                Minimum_Positive_Judgements = Client_Handler_Class_List.length/2 + 1;
+            }
+
+
+            for(int i = 0; i < Client_Handler_Class_List.length; i++){
+                for (int j = 0; j < Client_Answers[0].length; j++){
+                    if(Client_Judgments[i][j] >= Minimum_Positive_Judgements){
+                        Client_Points[i] += 1;
+                    }
+                }
+            }
+
+            
+            //sappiamo chi ha fatto il numero maggiore di punti, mando la classifica
+            String Leaderboard = "";
+            int Current_Winner = 0;
+            for(int i = 0; i < Client_Points.length; i++) {
+                for(int j = 0; j < Client_Points.length; j++) {
+                    if(!Leaderboard.contains(Integer.toString(Current_Winner)) && Client_Points[j] > Client_Points[Current_Winner]){
+                        Current_Winner = j;
+                    }
+                    Leaderboard = Leaderboard + Client_Handler_Class_List[0].New_Line_Divider_Symbol + Current_Winner;
+                }
+            }
+            Leaderboard = Leaderboard.replaceFirst(Client_Handler_Class_List[0].New_Line_Divider_Symbol, "");
+
+            System.out.println("La classifica è " + Leaderboard);
+
+            Send_To_All_Clients(Client_Handler_Class_List, Leaderboard);
+
+
             while (true) {
             }
 
