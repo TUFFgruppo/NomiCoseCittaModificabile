@@ -1,6 +1,7 @@
 import Thread_Functions.Client_handler;
 import java.io.*;
 import java.net.*;
+import java.sql.Time;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -19,8 +20,10 @@ public class Client {
             Scanner Input = new Scanner(System.in);
             System.out.println("inserisci il port del pc");
             int ServerPort = Input.nextInt();
+            //questo "elimina" il \n rimanente da input.nextint
+            Input.nextLine();
             System.out.println("inserisci l'ip del pc");
-            String ServerIp = Input.next();
+            String ServerIp = Input.nextLine();
             final InetSocketAddress SERVERADDRESS = new InetSocketAddress(ServerIp, ServerPort);
             
             ClientSock.connect(SERVERADDRESS);
@@ -42,7 +45,7 @@ public class Client {
                 
                 if(Received_String.equals(Server_Handler_Class.First_Client_Joined_Msg) && To_send.equals("")){
                     System.out.println("Sei il primo client ad essere entrato, quante persone giocheranno oggi?");
-                    To_send = Input.next();
+                    To_send = Input.nextLine();
 
                     //controllo se ha messo una lettera e non un numero
                     for(int i = 0; i < To_send.length(); i++){
@@ -82,6 +85,7 @@ public class Client {
                 
                 //se la stringa ricevuta inizia con un numero allora è una domanda, e il numero indica il numero della domanda dove lo 0 è la prima
                 
+                
                 if(!Received_String.equals("") && Character.isDigit(Received_String.toCharArray()[0])){
                     //so che è molto lungo ma quello che dovrebbe fare è che mette nello slot corretto di Questions[] la domanda
                     Questions[Integer.parseInt(Character.toString(Received_String.toCharArray()[0]))] = Received_String.replaceFirst(Character.toString(Received_String.toCharArray()[0]), "");
@@ -89,7 +93,7 @@ public class Client {
                     All_Questions_Received = true;
                     for(int i = 0; i < Questions.length; i++){
                         //NON togliete questa cosa altrimenti l'ultima domanda non viene ricevuta bene, è tipo la foto della noce di cocco in tf2 che se la elimini il programma esplode per nessuna ragione
-                        TimeUnit.MILLISECONDS.sleep(1);
+                        TimeUnit.MILLISECONDS.sleep(10);
                         if(Questions[i] == null || Questions[i].equals("")){
                             //non abbiamo tutte le domande
                             All_Questions_Received = false;
@@ -111,10 +115,10 @@ public class Client {
                 if(Answers[i] == null || Answers[i].equals("")){
                     Received_String = Server_Handler_Class.Get_Input();
                     if(Received_String.equals(Server_Handler_Class.A_Client_Answered_Msg)){
-                        System.out.println("Hai 10 secondi per finire le tue risposte");
+                        System.out.println("Hai 20 secondi per finire le tue risposte");
                     }
                     System.out.println("Domanda " + i + ": " + Questions[i]);
-                    Answers[i] = Input.next();
+                    Answers[i] = Input.nextLine();
                 }
             }
 
@@ -144,12 +148,15 @@ public class Client {
             
             boolean Already_Received = false;
             boolean Already_Answered = false;
+            To_send = "";
             while(!Received_String.equals(Server_Handler_Class.All_Clients_Judged_Msg)){
+                TimeUnit.MILLISECONDS.sleep(10);
                 Received_String = Server_Handler_Class.Get_Input();
                 
                 //ricevo le risposte
                 //se la stringa non è vuota e non inizia come i messaggi predefiniti e non abbiamo gia ottenuto i dati
-                if(!Received_String.equals("") && !Character.toString(Received_String.toCharArray()[0]).equals("[") && !Already_Received){
+                if(!Received_String.equals("") && Received_String != null && !Character.toString(Received_String.toCharArray()[0]).equals("[") && !Already_Received){
+                    System.out.println(Received_String);
                     Answers = Received_String.split(Server_Handler_Class.New_Line_Divider_Symbol);
                     //i è il numero di domanda, quindi per ogni domanda
                     for(int i = 0; i < Questions.length; i++){
@@ -185,12 +192,11 @@ public class Client {
                         for(int j = 0; j < Answers_Divided_By_Question[i].size(); j++){
                             System.out.println("Risposta del client " + j + ": " + Answers_Divided_By_Question[i].get(j));
                             //questa lista contiene una serie di zeri e uni se lo user non è un idiota, dove 1 è accettato e 0 è non accettato
-                            Accept_Answers_List[i][j] =  Input.next();
+                            Accept_Answers_List[i][j] =  Input.nextLine();
                         }
                     }
 
                     //adesso che abbiamo tutti i giudizi creo la stringa da mandare che contiene tutti i giudizi
-                    To_send = "";
                     for(int i = 0; i < Questions.length; i++){
                         for(int j = 0; j < Accept_Answers_List[0].length; j++){
                             //qui la i indica il numero della domanda e la j indica il numero del client che ha risposto a quella domanda
@@ -200,12 +206,12 @@ public class Client {
                     }
                     To_send = To_send.replaceFirst(Server_Handler_Class.New_Line_Divider_Symbol, "");
                     System.out.println(To_send);
-                    Server_Handler_Class.Send(To_send);
-
+                    
                     Already_Answered = true;
                 }
-
-
+                if(!To_send.equals("")){
+                    Server_Handler_Class.Send(To_send);
+                }
             }
             
             //la leaderboard è lunga quanto il numero di client
@@ -213,9 +219,7 @@ public class Client {
             while(true) {
                 Received_String = Server_Handler_Class.Get_Input();
                 Leaderboard = Received_String.split(Server_Handler_Class.New_Line_Divider_Symbol);
-                for (int i = 0; i < Leaderboard.length; i++) {
-                    System.out.println("All' " + (i + 1) + " posto si classifica il client " + Leaderboard[i]);
-                }
+                System.out.println("il/i vincitori sono client " +  Received_String.replaceAll(Server_Handler_Class.New_Line_Divider_Symbol, " e "));
             }
 
 

@@ -128,12 +128,17 @@ public class Server {
             while(Always_True){
                 if(A_Client_Answered){
                     System.out.println("A client answered");
-                    TimeUnit.SECONDS.sleep(1);
+                    TimeUnit.SECONDS.sleep(20);
                     for(int i = 0; i < Client_Handler_Class_List.length; i++){
                         Received_String = Client_Handler_Class_List[i].Get_Input();
                         if(Received_String != null && !Received_String.equals("")){
                             //in Client_Answers la i è il numero del client e la j è la risposta ad una certa domanda, nell'ordine in cui vengono poste, quindi i=0 j=0 sarà la risposta del primo client alla prima domanda
                             Client_Answers[i] = Received_String.split(Client_Handler_Class_List[0].New_Line_Divider_Symbol);
+                        }
+                        else{
+                            for (int j = 0; j < Client_Answers[i].length; j++) {
+                                Client_Answers[i][j] = "Non ha risposto";
+                            }
                         }
                     }
                     break;
@@ -150,7 +155,7 @@ public class Server {
                     }
                 }
             }
-            //un client ha risposto, tutti gli altri hanno 10 secondi per rispondere
+            //un client ha risposto, tutti gli altri hanno 20 secondi per rispondere
             
             
             Send_To_All_Clients(Client_Handler_Class_List, Client_Handler_Class_List[0].Show_Client_Answers_Msg);
@@ -200,7 +205,8 @@ public class Server {
 
                     if(Received_String != null && !Received_String.equals("") && !Already_Know_Judgment[i]){
                         //qui dentro contengo i giudizi di un client, in forma N.client_giudicato + N.domanda + giudizio, quindi tipo 010, che per esempio significa "non accetto la risposta alla domanda 1 del client 0"
-                        System.out.println("ho ricevuto da client " + Received_String);
+                        System.out.println("ho ricevuto " + Received_String);
+                        Received_String = Received_String.replaceAll("null", "1");
                         Temporary_Buffer = Received_String.split(Client_Handler_Class_List[i].New_Line_Divider_Symbol);
 
                         //controllo se abbiamo ottenuto solo numeri e non lettere
@@ -211,7 +217,8 @@ public class Server {
                                 break;
                             }
                         }
-                        if(Received_String.length() != 23){
+                        //indica il numero di caratteri che deve contenere la stringa con le risposte, ovvero 24*num di client -1, perchè 24 è il numero di caratteri necessari per la risposta di un client + le tilde e il -1 serve per eliminare la prima tilde
+                        if(Received_String.length() != 24*Client_Handler_Class_List.length-1){
                             Bad_input = true;
                         }
 
@@ -256,6 +263,7 @@ public class Server {
                 Minimum_Positive_Judgements = Client_Handler_Class_List.length/2 + 1;
             }
 
+            System.out.println("Minimum Positive Judgements " + Minimum_Positive_Judgements);
 
             for(int i = 0; i < Client_Handler_Class_List.length; i++){
                 for (int j = 0; j < Client_Answers[0].length; j++){
@@ -269,6 +277,27 @@ public class Server {
             //sappiamo chi ha fatto il numero maggiore di punti, mando la classifica
             String Leaderboard = "";
             int Current_Winner = 0;
+            
+            System.out.println(Client_Points[0]);
+            System.out.println(Client_Points[1]);
+
+            for(int i = 0; i < Client_Handler_Class_List.length; i++) {
+                if(Client_Points[i] < Client_Points[Current_Winner]){
+                    Current_Winner = i;
+                }
+            }
+            
+            Leaderboard = Integer.toString(Current_Winner);
+
+            for (int i = 0; i < Client_Handler_Class_List.length; i++) {
+                if(Client_Points[i] == Client_Points[Current_Winner] && i != Current_Winner){
+                    Leaderboard = Leaderboard + Client_Handler_Class_List[0].New_Line_Divider_Symbol + Integer.toString(i);
+                }
+            }
+
+
+
+/*
             for(int i = 0; i < Client_Points.length; i++) {
                 for(int j = 0; j < Client_Points.length; j++) {
                     if(!Leaderboard.contains(Integer.toString(Current_Winner)) && Client_Points[j] > Client_Points[Current_Winner]){
@@ -278,13 +307,13 @@ public class Server {
                 }
             }
             Leaderboard = Leaderboard.replaceFirst(Client_Handler_Class_List[0].New_Line_Divider_Symbol, "");
-
+*/
             System.out.println("La classifica è " + Leaderboard);
 
-            Send_To_All_Clients(Client_Handler_Class_List, Leaderboard);
-
-
+            
+            
             while (true) {
+                Send_To_All_Clients(Client_Handler_Class_List, Leaderboard);
             }
 
 
