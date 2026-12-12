@@ -38,7 +38,7 @@ public class Client_handler implements Runnable {
 
                 Client_Reader.read(Reader_Buffer);
 
-                if(!Reader_Buffer.toString().equals("")){
+                if(!Reader_Buffer.toString().equals("") && Reader_Buffer.toString() != null){
                     Received_String = "";
                     String Received_String_Lenght_Str = "0";
 
